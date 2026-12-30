@@ -1,16 +1,26 @@
-const MOVIE = {
-  ref: "tt21357150",
-  id: "tt21357150",
-  kind: "movie",
-  title: "Avengers: Doomsday",
-};
-
-const JCV_COPY = {
-  url: "https://huggingface.co/datasets/JuanDEVGroup/jvc-v/resolve/main/19511313a38e22b6.bin",
-  size: 4662897161,
-  ivPrefix: "19511313a38e22b6",
-  mime: "video/x-matroska",
-  label: "JuanCryptVideo (Mejorado) | 1080p",
+const COPIES = {
+  tt21357150: {
+    ref: "tt21357150",
+    id: "tt21357150",
+    kind: "movie",
+    title: "Avengers: Doomsday",
+    url: "https://huggingface.co/datasets/JuanDEVGroup/jvc-v/resolve/main/19511313a38e22b6.bin",
+    size: 4662897161,
+    ivPrefix: "19511313a38e22b6",
+    mime: "video/x-matroska",
+    label: "JuanCryptVideo (Mejorado) | 1080p",
+  },
+  rickroll: {
+    ref: "rickroll",
+    id: "rickroll",
+    kind: "movie",
+    title: "Never Gonna Give You Up",
+    url: "https://huggingface.co/datasets/JuanDEVGroup/jvc-v/resolve/main/84ac92b20fdd77bd.bin",
+    size: 243823847,
+    ivPrefix: "84ac92b20fdd77bd",
+    mime: "video/mp4",
+    label: "Rickroll JCV | 4K",
+  },
 };
 
 export async function home() {
@@ -23,14 +33,40 @@ export async function screen() {
     padding: 24,
     gap: 16,
     children: [
-      { type: "Text", text: "Avengers: Doomsday", style: "h2" },
+      { type: "Text", text: "Doomsday Player", style: "h2" },
       { type: "Text", text: "Reproducción directa cifrada (AES-256-CTR)", style: "caption", color: "muted" },
       {
         type: "Button",
         key: "play_doomsday",
-        labelText: "Reproducir ahora",
-        labelTextEn: "Play now",
-        onPressed: { go: { play: MOVIE } },
+        labelText: "Reproducir Doomsday",
+        labelTextEn: "Play Doomsday",
+        onPressed: {
+          go: {
+            play: {
+              ref: COPIES.tt21357150.ref,
+              id: COPIES.tt21357150.id,
+              kind: COPIES.tt21357150.kind,
+              title: COPIES.tt21357150.title,
+            },
+          },
+        },
+      },
+      {
+        type: "Button",
+        key: "play_rickroll",
+        variant: "secondary",
+        labelText: "Reproducir Rickroll",
+        labelTextEn: "Play Rickroll",
+        onPressed: {
+          go: {
+            play: {
+              ref: COPIES.rickroll.ref,
+              id: COPIES.rickroll.id,
+              kind: COPIES.rickroll.kind,
+              title: COPIES.rickroll.title,
+            },
+          },
+        },
       },
     ],
   };
@@ -40,31 +76,35 @@ export async function screenEvent() {
   return null;
 }
 
-export async function resolve() {
+export async function resolve(ref) {
   if (!kino.secret("jcvKey")) {
     throw kino.error("auth_required", "Falta el secreto sellado jcvKey.");
   }
+  const key = String(ref || "").trim();
+  const item = COPIES[key];
+  if (!item) throw kino.error("not_found", "Título no encontrado.");
   return {
     source: "plugin",
-    handle: "doomsday",
-    size: JCV_COPY.size,
-    mime: JCV_COPY.mime,
-    label: JCV_COPY.label,
+    handle: key,
+    size: item.size,
+    mime: item.mime,
+    label: item.label,
     expiresInSeconds: 86400,
   };
 }
 
 export async function read({ handle, offset, length }) {
-  if (handle !== "doomsday") throw kino.error("not_found", "Copia no encontrada.");
+  const item = COPIES[String(handle || "").trim()];
+  if (!item) throw kino.error("not_found", "Copia no encontrada.");
   const start = Number(offset);
   const len = Number(length);
   if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(len) || len <= 0) {
     throw kino.error("bad_request", "Rango inválido.");
   }
-  const end = Math.min(JCV_COPY.size - 1, start + len - 1);
+  const end = Math.min(item.size - 1, start + len - 1);
   if (end < start) return { bytes: "" };
 
-  const r = await kino.fetch(JCV_COPY.url, {
+  const r = await kino.fetch(item.url, {
     headers: { Range: `bytes=${start}-${end}` },
     maxBytes: end - start + 17,
     timeoutMs: 18000,
@@ -72,7 +112,7 @@ export async function read({ handle, offset, length }) {
   if (r.status !== 206) throw kino.error("unavailable", "El servidor no aceptó Range.");
 
   const block = BigInt(start) / 16n;
-  const iv = JCV_COPY.ivPrefix + block.toString(16).padStart(16, "0");
+  const iv = item.ivPrefix + block.toString(16).padStart(16, "0");
   const bytes = kino.crypto.decrypt("aes-256-ctr", {
     key: kino.secret("jcvKey"),
     iv,
