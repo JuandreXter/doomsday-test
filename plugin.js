@@ -15,11 +15,24 @@ const COPIES = {
     id: "rickroll",
     kind: "movie",
     title: "Never Gonna Give You Up",
+    url: "https://huggingface.co/datasets/JuanDEVGroup/jvc-v/resolve/main/0c00bbefac620ab7.bin",
+    size: 21082324,
+    ivPrefix: "0c00bbefac620ab7",
+    mime: "video/mp4",
+    label: "Rickroll JCV | 720p",
+    alternatives: [{ ref: "rickroll_4k", label: "Rickroll JCV | 4K" }],
+  },
+  rickroll_4k: {
+    ref: "rickroll_4k",
+    id: "rickroll_4k",
+    kind: "movie",
+    title: "Never Gonna Give You Up",
     url: "https://huggingface.co/datasets/JuanDEVGroup/jvc-v/resolve/main/84ac92b20fdd77bd.bin",
     size: 243823847,
     ivPrefix: "84ac92b20fdd77bd",
     mime: "video/mp4",
     label: "Rickroll JCV | 4K",
+    alternatives: [{ ref: "rickroll", label: "Rickroll JCV | 720p" }],
   },
 };
 
@@ -83,7 +96,7 @@ export async function resolve(ref) {
   const key = String(ref || "").trim();
   const item = COPIES[key];
   if (!item) throw kino.error("not_found", "Título no encontrado.");
-  return {
+  const out = {
     source: "plugin",
     handle: key,
     size: item.size,
@@ -91,6 +104,10 @@ export async function resolve(ref) {
     label: item.label,
     expiresInSeconds: 86400,
   };
+  if (Array.isArray(item.alternatives) && item.alternatives.length) {
+    out.alternatives = item.alternatives;
+  }
+  return out;
 }
 
 export async function read({ handle, offset, length }) {
