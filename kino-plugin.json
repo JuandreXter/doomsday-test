@@ -1,0 +1,32 @@
+{
+  "id": "doomsday-jcv",
+  "name": "Doomsday Player",
+  "version": "1.0.0",
+  "apiVersion": 38,
+  "entry": "plugin.js",
+  "description": "Reproductor directo de Avengers: Doomsday cifrado con JCV.",
+  "hosts": [
+    "huggingface.co"
+  ],
+  "fetchHosts": "any",
+  "capabilities": [
+    "screen",
+    "home",
+    "resolve",
+    "byteSource"
+  ],
+  "screen": {
+    "label": "Doomsday",
+    "labelEn": "Doomsday",
+    "icon": "movie",
+    "menuOpens": "screen",
+    "opensFrom": ["menu"]
+  },
+  "secrets": {
+    "jcvKey": {
+      "seal": "kino-sealed:v1:Kt0o7_QvwhPXktSOpzFyH9lQ0DHMsbyLQ91XVITq2yWSBD8eyOj3cLYtymQOuUGtzWSmRqjtm81UIaf3VRnVpAj_mfFmwE4ibsycTa_67_YRRHmQXBjaH-FPCFc924fuP1WtiSfquqDUECfO-BOfQPnqVYRjUAzgq6wmvw",
+      "use": "cipher-key",
+      "encoding": "hex"
+    }
+  }
+}
